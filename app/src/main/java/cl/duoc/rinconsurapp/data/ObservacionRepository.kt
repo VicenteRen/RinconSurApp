@@ -39,19 +39,27 @@ class ObservacionRepository(
         llamar { observacionApi.listarPorUsuario(usuarioId) }.map { it.aRegistroObservacion() }
 
     suspend fun filtrarObservaciones(
-        usuarioId: Long? = null,
-        fecha: String? = null,
-        acceso: String? = null,
-        nombreObservador: String? = null
-    ): List<RegistroObservacion> =
-        llamar {
+        usuarioIds: List<Long> = emptyList(),
+        fechaDesde: String? = null,
+        fechaHasta: String? = null,
+        accesos: List<String> = emptyList()
+    ): List<RegistroObservacion> {
+        val idsLimpios = usuarioIds.distinct().takeIf { it.isNotEmpty() }
+        val accesosLimpios = accesos
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .takeIf { it.isNotEmpty() }
+
+        return llamar {
             observacionApi.filtrar(
-                usuarioId = usuarioId,
-                fecha = fecha?.trim()?.takeIf { it.isNotEmpty() },
-                acceso = acceso?.trim()?.takeIf { it.isNotEmpty() },
-                nombreObservador = nombreObservador?.trim()?.takeIf { it.isNotEmpty() }
+                usuarioIds = idsLimpios,
+                fechaDesde = fechaDesde?.trim()?.takeIf { it.isNotEmpty() },
+                fechaHasta = fechaHasta?.trim()?.takeIf { it.isNotEmpty() },
+                accesos = accesosLimpios
             )
         }.map { it.aRegistroObservacion() }
+    }
 
     suspend fun anularObservacion(
         id: Long,

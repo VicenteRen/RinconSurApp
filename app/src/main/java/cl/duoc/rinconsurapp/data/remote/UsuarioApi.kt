@@ -15,6 +15,9 @@ interface UsuarioApi {
     @GET("api/usuarios")
     suspend fun listarActivos(): List<UsuarioResponse>
 
+    @GET("api/usuarios/todos")
+    suspend fun listarTodos(): List<UsuarioResponse>
+
     @GET("api/usuarios/{id}")
     suspend fun buscarPorId(@Path("id") id: Long): UsuarioResponse
 

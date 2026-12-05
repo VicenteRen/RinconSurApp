@@ -22,6 +22,8 @@ import cl.duoc.rinconsurapp.ui.theme.Primario
 import cl.duoc.rinconsurapp.viewmodel.HistorialAdminUiState
 import cl.duoc.rinconsurapp.viewmodel.HistorialAdminViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun HistorialAdminScreen(
@@ -32,9 +34,12 @@ fun HistorialAdminScreen(
 
     HistorialAdminContent(
         uiState = uiState,
-        alCambiarFecha = { viewModel.onFechaCambiada(it) },
-        alCambiarAcceso = { viewModel.onAccesoCambiado(it) },
-        alCambiarObservador = { viewModel.onObservadorCambiado(it) },
+        alCambiarFechaDesde = { viewModel.onFechaDesdeCambiada(it) },
+        alCambiarFechaHasta = { viewModel.onFechaHastaCambiada(it) },
+        alAlternarAcceso = { viewModel.onAlternarAcceso(it) },
+        alLimpiarAccesos = { viewModel.onLimpiarAccesos() },
+        alAlternarObservador = { viewModel.onAlternarObservador(it) },
+        alLimpiarObservadores = { viewModel.onLimpiarObservadores() },
         alBuscar = { viewModel.buscarRegistros() },
         alLimpiar = { viewModel.limpiarFiltros() },
         alAnular = { id, motivo, contrasena, onResultado ->
@@ -53,9 +58,12 @@ fun HistorialAdminScreen(
 @Composable
 fun HistorialAdminContent(
     uiState: HistorialAdminUiState,
-    alCambiarFecha: (String) -> Unit,
-    alCambiarAcceso: (String) -> Unit,
-    alCambiarObservador: (Usuario?) -> Unit,
+    alCambiarFechaDesde: (String) -> Unit,
+    alCambiarFechaHasta: (String) -> Unit,
+    alAlternarAcceso: (String) -> Unit,
+    alLimpiarAccesos: () -> Unit,
+    alAlternarObservador: (Usuario) -> Unit,
+    alLimpiarObservadores: () -> Unit,
     alBuscar: () -> Unit,
     alLimpiar: () -> Unit,
     alAnular: (
@@ -70,10 +78,16 @@ fun HistorialAdminContent(
     val scope = rememberCoroutineScope()
     var panelAbierto by remember { mutableStateOf(true) }
 
+    LaunchedEffect(uiState.errorFiltro) {
+        if (!uiState.errorFiltro.isNullOrBlank()) {
+            panelAbierto = true
+        }
+    }
+
     val filtrosActivos = listOf(
-        uiState.fechaSeleccionada.isNotBlank(),
-        uiState.accesoSeleccionado.isNotBlank(),
-        uiState.observadorSeleccionado != null
+        uiState.fechaDesde.isNotBlank(),
+        uiState.accesosSeleccionados.isNotEmpty(),
+        uiState.observadoresSeleccionados.isNotEmpty()
     ).count { it }
 
     Scaffold(
@@ -81,7 +95,11 @@ fun HistorialAdminContent(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.historial_admin_titulo)
+                        text = stringResource(R.string.historial_admin_titulo), // en Observador: historial_observador_titulo
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 18.sp
                     )
                 },
                 navigationIcon = {
@@ -105,7 +123,7 @@ fun HistorialAdminContent(
                                 }
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_buscar),
+                                    painter = painterResource(R.drawable.ic_filtro),
                                     contentDescription = stringResource(
                                         R.string.historial_filtros_mostrar
                                     )
@@ -140,18 +158,22 @@ fun HistorialAdminContent(
             } else {
                 PanelFiltrosHistorial(
                     panelAbierto = panelAbierto,
-                    fechaSeleccionada = uiState.fechaSeleccionada,
-                    accesoSeleccionado = uiState.accesoSeleccionado.ifBlank { null },
+                    fechaDesde = uiState.fechaDesde,
+                    fechaHasta = uiState.fechaHasta,
+                    accesosSeleccionados = uiState.accesosSeleccionados,
                     accesosDisponibles = uiState.accesos,
                     mostrarFiltroObservador = true,
-                    observadorSeleccionado = uiState.observadorSeleccionado,
+                    observadoresSeleccionados = uiState.observadoresSeleccionados,
                     observadoresDisponibles = uiState.observadores,
                     cargando = uiState.cargando,
                     errorMensaje = uiState.errorFiltro,
                     alAlternarPanel = { panelAbierto = !panelAbierto },
-                    alCambiarFecha = alCambiarFecha,
-                    alCambiarAcceso = { alCambiarAcceso(it ?: "") },
-                    alCambiarObservador = alCambiarObservador,
+                    alCambiarFechaDesde = alCambiarFechaDesde,
+                    alCambiarFechaHasta = alCambiarFechaHasta,
+                    alAlternarAcceso = alAlternarAcceso,
+                    alLimpiarAccesos = alLimpiarAccesos,
+                    alAlternarObservador = alAlternarObservador,
+                    alLimpiarObservadores = alLimpiarObservadores,
                     alBuscar = {
                         panelAbierto = false
                         alBuscar()

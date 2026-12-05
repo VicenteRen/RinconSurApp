@@ -20,10 +20,10 @@ interface ObservacionApi {
 
     @GET("api/observaciones/filtrar")
     suspend fun filtrar(
-        @Query("usuarioId") usuarioId: Long? = null,
-        @Query("fecha") fecha: String? = null,
-        @Query("acceso") acceso: String? = null,
-        @Query("nombreObservador") nombreObservador: String? = null
+        @Query("usuarioIds") usuarioIds: List<Long>? = null,
+        @Query("fechaDesde") fechaDesde: String? = null,
+        @Query("fechaHasta") fechaHasta: String? = null,
+        @Query("accesos") accesos: List<String>? = null
     ): List<RegistroObservacionResponse>
 
     @PUT("api/observaciones/{id}/anular")

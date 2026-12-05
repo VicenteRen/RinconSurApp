@@ -40,4 +40,13 @@ class UsuarioRepositoryTest {
         assertNull(lista[1].avatarUrl)
     }
 
+    @Test
+    fun listarTodos_incluyeUsuariosInactivos() = runBlocking {
+        val lista = repositorio.listarTodos()
+
+        assertEquals(3, lista.size)
+        assertEquals("Luis Slimming", lista[2].nombreCompleto)
+        assertEquals(false, lista[2].activo)
+    }
+
 }

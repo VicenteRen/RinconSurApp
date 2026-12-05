@@ -24,8 +24,9 @@ data class HistorialObservadorUiState(
     val autorizado: Boolean = false,
     val registros: List<RegistroObservacion> = emptyList(),
     val accesos: List<Acceso> = emptyList(),
-    val fechaSeleccionada: String = "",
-    val accesoSeleccionado: String = "",
+    val fechaDesde: String = "",
+    val fechaHasta: String = "",
+    val accesosSeleccionados: List<String> = emptyList(),
     val cargando: Boolean = false,
     val busquedaHecha: Boolean = false,
     val errorFiltro: String? = null
@@ -64,7 +65,7 @@ class HistorialObservadorViewModel(application: Application) :
                 }
 
                 val listaAccesos = try {
-                    repositorio.listarAccesosActivos()
+                    repositorio.listarTodosLosAccesos()
                 } catch (e: Exception) {
                     Log.e("HistorialObservador", "Error al cargar accesos", e)
                     emptyList()
@@ -78,28 +79,64 @@ class HistorialObservadorViewModel(application: Application) :
                 }
 
             } catch (e: Exception) {
-                Log.e(
-                    "HistorialObservador",
-                    "Error al verificar acceso",
-                    e
-                )
+                Log.e("HistorialObservador", "Error al verificar acceso", e)
             }
         }
     }
 
-    fun onFechaCambiada(fecha: String) {
-        _uiState.update {
-            it.copy(
-                fechaSeleccionada = fecha.trim(),
+    fun onFechaDesdeCambiada(fecha: String) {
+        val nuevaDesde = fecha.trim()
+        _uiState.update { estado ->
+            val hastaActual = estado.fechaHasta
+            val fechaDesdeDate = parsearFecha(nuevaDesde)
+            val fechaHastaDate = parsearFecha(hastaActual)
+            val nuevaHasta = if (
+                fechaDesdeDate != null &&
+                fechaHastaDate != null &&
+                fechaHastaDate.before(fechaDesdeDate)
+            ) {
+                ""
+            } else {
+                hastaActual
+            }
+
+            estado.copy(
+                fechaDesde = nuevaDesde,
+                fechaHasta = nuevaHasta,
                 errorFiltro = null
             )
         }
     }
 
-    fun onAccesoCambiado(acceso: String) {
+    fun onFechaHastaCambiada(fecha: String) {
         _uiState.update {
             it.copy(
-                accesoSeleccionado = acceso.trim(),
+                fechaHasta = fecha.trim(),
+                errorFiltro = null
+            )
+        }
+    }
+
+    fun onAlternarAcceso(etiquetaAcceso: String) {
+        val limpio = etiquetaAcceso.trim()
+        if (limpio.isEmpty()) return
+        _uiState.update { estado ->
+            val actualizados = if (limpio in estado.accesosSeleccionados) {
+                estado.accesosSeleccionados - limpio
+            } else {
+                estado.accesosSeleccionados + limpio
+            }
+            estado.copy(
+                accesosSeleccionados = actualizados,
+                errorFiltro = null
+            )
+        }
+    }
+
+    fun onLimpiarAccesos() {
+        _uiState.update {
+            it.copy(
+                accesosSeleccionados = emptyList(),
                 errorFiltro = null
             )
         }
@@ -109,8 +146,9 @@ class HistorialObservadorViewModel(application: Application) :
         _uiState.update {
             it.copy(
                 registros = emptyList(),
-                fechaSeleccionada = "",
-                accesoSeleccionado = "",
+                fechaDesde = "",
+                fechaHasta = "",
+                accesosSeleccionados = emptyList(),
                 busquedaHecha = false,
                 errorFiltro = null
             )
@@ -119,7 +157,7 @@ class HistorialObservadorViewModel(application: Application) :
 
     fun buscarRegistros() {
         val estadoActual = _uiState.value
-        val errorFecha = validarFecha(estadoActual.fechaSeleccionada)
+        val errorFecha = validarRangoFechas(estadoActual.fechaDesde, estadoActual.fechaHasta)
 
         if (errorFecha != null) {
             _uiState.update { it.copy(errorFiltro = errorFecha) }
@@ -144,9 +182,10 @@ class HistorialObservadorViewModel(application: Application) :
                 }
 
                 val resultado = repositorio.filtrarObservaciones(
-                    usuarioId = idUsuario,
-                    fecha = estadoActual.fechaSeleccionada,
-                    acceso = estadoActual.accesoSeleccionado.ifBlank { null }
+                    usuarioIds = listOf(idUsuario),
+                    fechaDesde = estadoActual.fechaDesde,
+                    fechaHasta = estadoActual.fechaHasta.ifBlank { null },
+                    accesos = estadoActual.accesosSeleccionados
                 )
 
                 _uiState.update {
@@ -160,11 +199,7 @@ class HistorialObservadorViewModel(application: Application) :
                 }
 
             } catch (e: Exception) {
-                Log.e(
-                    "HistorialObservador",
-                    "Error al consultar observaciones",
-                    e
-                )
+                Log.e("HistorialObservador", "Error al consultar observaciones", e)
                 _uiState.update {
                     it.copy(
                         cargando = false,
@@ -215,9 +250,10 @@ class HistorialObservadorViewModel(application: Application) :
                 )
 
                 val actualizados = repositorio.filtrarObservaciones(
-                    usuarioId = idUsuario,
-                    fecha = estadoActual.fechaSeleccionada,
-                    acceso = estadoActual.accesoSeleccionado.ifBlank { null }
+                    usuarioIds = listOf(idUsuario),
+                    fechaDesde = estadoActual.fechaDesde,
+                    fechaHasta = estadoActual.fechaHasta.ifBlank { null },
+                    accesos = estadoActual.accesosSeleccionados
                 )
 
                 _uiState.update {
@@ -237,20 +273,25 @@ class HistorialObservadorViewModel(application: Application) :
         }
     }
 
-    private fun validarFecha(fecha: String): String? {
-        if (fecha.isBlank()) {
-            return texto(R.string.historial_error_fecha_obligatoria)
-        }
-
+    private fun parsearFecha(fecha: String): java.util.Date? {
+        if (fecha.isBlank()) return null
         val formato = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply {
             isLenient = false
         }
-
-        val fechaIngresada = try {
+        return try {
             formato.parse(fecha)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
-        } ?: return texto(R.string.historial_error_fecha_invalida)
+        }
+    }
+
+    private fun validarRangoFechas(desde: String, hasta: String): String? {
+        if (desde.isBlank()) {
+            return texto(R.string.historial_error_fecha_obligatoria)
+        }
+
+        val fechaDesde = parsearFecha(desde)
+            ?: return texto(R.string.historial_error_fecha_invalida)
 
         val limiteHoy = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 23)
@@ -259,8 +300,21 @@ class HistorialObservadorViewModel(application: Application) :
             set(Calendar.MILLISECOND, 999)
         }.time
 
-        if (fechaIngresada.after(limiteHoy)) {
+        if (fechaDesde.after(limiteHoy)) {
             return texto(R.string.historial_error_fecha_futura)
+        }
+
+        if (hasta.isNotBlank()) {
+            val fechaHasta = parsearFecha(hasta)
+                ?: return texto(R.string.historial_error_fecha_invalida)
+
+            if (fechaHasta.after(limiteHoy)) {
+                return texto(R.string.historial_error_fecha_futura)
+            }
+
+            if (fechaHasta.before(fechaDesde)) {
+                return texto(R.string.historial_error_rango_fechas)
+            }
         }
 
         return null
