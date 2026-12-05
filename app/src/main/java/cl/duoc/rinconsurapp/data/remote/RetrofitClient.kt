@@ -7,8 +7,8 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
 
-    // private const val URL_GATEWAY = "http://10.0.2.2:8080/"
-    private const val URL_GATEWAY = "http://127.0.0.1:8080/"
+     private const val URL_GATEWAY = "http://127.0.0.1:8080/"
+    // private const val URL_GATEWAY = "https://vcqts9xk-8080.brs.devtunnels.ms/"
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

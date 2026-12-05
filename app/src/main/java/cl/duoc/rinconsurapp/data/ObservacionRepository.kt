@@ -5,6 +5,7 @@ import cl.duoc.rinconsurapp.data.remote.AccesoRequest
 import cl.duoc.rinconsurapp.data.remote.ObservacionApi
 import cl.duoc.rinconsurapp.data.remote.RegistroObservacionRequest
 import cl.duoc.rinconsurapp.data.remote.RetrofitClient
+import cl.duoc.rinconsurapp.data.remote.SolicitudAnulacionRequest
 import cl.duoc.rinconsurapp.data.remote.aAcceso
 import cl.duoc.rinconsurapp.data.remote.aRegistroObservacion
 import cl.duoc.rinconsurapp.model.Acceso
@@ -12,8 +13,6 @@ import cl.duoc.rinconsurapp.model.RegistroObservacion
 import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
-
-import cl.duoc.rinconsurapp.data.remote.SolicitudAnulacionRequest
 
 class ObservacionRepository(
     private val observacionApi: ObservacionApi = RetrofitClient.observacionApi,
@@ -39,6 +38,20 @@ class ObservacionRepository(
     suspend fun listarPorUsuario(usuarioId: Long): List<RegistroObservacion> =
         llamar { observacionApi.listarPorUsuario(usuarioId) }.map { it.aRegistroObservacion() }
 
+    suspend fun filtrarObservaciones(
+        usuarioId: Long? = null,
+        fecha: String? = null,
+        acceso: String? = null,
+        nombreObservador: String? = null
+    ): List<RegistroObservacion> =
+        llamar {
+            observacionApi.filtrar(
+                usuarioId = usuarioId,
+                fecha = fecha?.trim()?.takeIf { it.isNotEmpty() },
+                acceso = acceso?.trim()?.takeIf { it.isNotEmpty() },
+                nombreObservador = nombreObservador?.trim()?.takeIf { it.isNotEmpty() }
+            )
+        }.map { it.aRegistroObservacion() }
 
     suspend fun anularObservacion(
         id: Long,
@@ -75,7 +88,6 @@ class ObservacionRepository(
             )
         }
     }
-
 
     suspend fun listarAccesosActivos(): List<Acceso> =
         llamar { accesoApi.listarActivos() }.map { it.aAcceso() }
