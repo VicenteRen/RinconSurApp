@@ -1,4 +1,3 @@
-
 package cl.duoc.rinconsurapp.ui.screens
 
 import androidx.compose.foundation.layout.*
@@ -6,8 +5,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,8 +16,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.rinconsurapp.R
 import cl.duoc.rinconsurapp.model.RegistroObservacion
 import cl.duoc.rinconsurapp.ui.components.DialogoAnularObservacion
+import cl.duoc.rinconsurapp.ui.components.PanelFiltrosHistorial
 import cl.duoc.rinconsurapp.ui.theme.Primario
-import cl.duoc.rinconsurapp.ui.theme.PrimarioOscuro
+import cl.duoc.rinconsurapp.viewmodel.HistorialObservadorUiState
 import cl.duoc.rinconsurapp.viewmodel.HistorialObservadorViewModel
 import kotlinx.coroutines.launch
 
@@ -25,15 +27,14 @@ fun HistorialObservadorScreen(
     onAbrirMenu: () -> Unit = {},
     viewModel: HistorialObservadorViewModel = viewModel()
 ) {
-    val registros by viewModel.registros.collectAsStateWithLifecycle()
-    val autorizado by viewModel.autorizado.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     HistorialObservadorContent(
-        registros = registros,
-        autorizado = autorizado,
-        alActualizar = {
-            viewModel.cargarRegistros()
-        },
+        uiState = uiState,
+        alCambiarFecha = { viewModel.onFechaCambiada(it) },
+        alCambiarAcceso = { viewModel.onAccesoCambiado(it) },
+        alBuscar = { viewModel.buscarRegistros() },
+        alLimpiar = { viewModel.limpiarFiltros() },
         alAnular = { id, motivo, contrasena, onResultado ->
             viewModel.anularRegistro(
                 idRegistro = id,
@@ -49,9 +50,11 @@ fun HistorialObservadorScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialObservadorContent(
-    registros: List<RegistroObservacion>,
-    autorizado: Boolean,
-    alActualizar: () -> Unit,
+    uiState: HistorialObservadorUiState,
+    alCambiarFecha: (String) -> Unit,
+    alCambiarAcceso: (String) -> Unit,
+    alBuscar: () -> Unit,
+    alLimpiar: () -> Unit,
     alAnular: (
         Long,
         String,
@@ -62,9 +65,12 @@ fun HistorialObservadorContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var panelAbierto by remember { mutableStateOf(true) }
 
-    val mensajeActualizado =
-        stringResource(R.string.historial_actualizado)
+    val filtrosActivos = listOf(
+        uiState.fechaSeleccionada.isNotBlank(),
+        uiState.accesoSeleccionado.isNotBlank()
+    ).count { it }
 
     Scaffold(
         topBar = {
@@ -77,19 +83,38 @@ fun HistorialObservadorContent(
                 navigationIcon = {
                     IconButton(onClick = onAbrirMenu) {
                         Icon(
-                            painter = androidx.compose.ui.res.painterResource(
-                                R.drawable.ic_menu
-                            ),
+                            painter = painterResource(R.drawable.ic_menu),
                             contentDescription = stringResource(
                                 R.string.dashboard_abrir_menu
                             )
                         )
                     }
                 },
+                actions = {
+                    if (uiState.autorizado) {
+                        IconButton(onClick = { panelAbierto = !panelAbierto }) {
+                            BadgedBox(
+                                badge = {
+                                    if (filtrosActivos > 0) {
+                                        Badge { Text(filtrosActivos.toString()) }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_buscar),
+                                    contentDescription = stringResource(
+                                        R.string.historial_filtros_mostrar
+                                    )
+                                )
+                            }
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Primario,
                     titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         },
@@ -104,21 +129,58 @@ fun HistorialObservadorContent(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            if (!autorizado) {
+            if (!uiState.autorizado) {
                 Text(
                     stringResource(R.string.historial_observador_acceso)
                 )
             } else {
+                PanelFiltrosHistorial(
+                    panelAbierto = panelAbierto,
+                    fechaSeleccionada = uiState.fechaSeleccionada,
+                    accesoSeleccionado = uiState.accesoSeleccionado.ifBlank { null },
+                    accesosDisponibles = uiState.accesos,
+                    mostrarFiltroObservador = false,
+                    observadorSeleccionado = null,
+                    observadoresDisponibles = emptyList(),
+                    cargando = uiState.cargando,
+                    errorMensaje = uiState.errorFiltro,
+                    alAlternarPanel = { panelAbierto = !panelAbierto },
+                    alCambiarFecha = alCambiarFecha,
+                    alCambiarAcceso = { alCambiarAcceso(it ?: "") },
+                    alCambiarObservador = {},
+                    alBuscar = {
+                        panelAbierto = false
+                        alBuscar()
+                    },
+                    alLimpiar = alLimpiar
+                )
 
-                if (registros.isEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (uiState.cargando) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Primario)
+                    }
+                } else if (!uiState.busquedaHecha) {
                     Text(
-                        stringResource(R.string.historial_observador_vacio)
+                        text = stringResource(R.string.historial_sin_busqueda),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                } else if (uiState.registros.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.historial_sin_resultados_filtro),
+                        style = MaterialTheme.typography.bodyLarge
                     )
                 } else {
                     Text(
                         text = stringResource(
                             R.string.historial_observador_total,
-                            registros.size
+                            uiState.registros.size
                         ),
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -130,15 +192,13 @@ fun HistorialObservadorContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
-                            items = registros,
+                            items = uiState.registros,
                             key = { it.id }
                         ) { registro ->
 
                             TarjetaRegistroObservador(
                                 registro = registro,
-                                alAnular = {
-                                        motivo, contrasena, onResultado ->
-
+                                alAnular = { motivo, contrasena, onResultado ->
                                     alAnular(
                                         registro.id,
                                         motivo,
@@ -148,37 +208,12 @@ fun HistorialObservadorContent(
                                 },
                                 onExito = { mensaje ->
                                     scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            mensaje
-                                        )
+                                        snackbarHostState.showSnackbar(mensaje)
                                     }
                                 }
                             )
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
-                    onClick = {
-                        alActualizar()
-
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                mensajeActualizado
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimarioOscuro,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        stringResource(R.string.historial_actualizar)
-                    )
                 }
             }
         }
@@ -255,7 +290,7 @@ private fun TarjetaRegistroObservador(
                     mostrarConfirmacion = true
                 }
             ) {
-                Text("Anular observación")
+                Text(stringResource(R.string.historial_anular_observacion))
             }
         }
     }

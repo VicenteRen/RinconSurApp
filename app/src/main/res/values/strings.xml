@@ -153,4 +153,34 @@
     <!-- Gestión de Accesos (Admin) -->
     <string name="menu_gestion_accesos">Gestionar Accesos</string>
 
+    <!-- Filtros de historial de observaciones -->
+    <string name="historial_filtros_mostrar">Mostrar u ocultar filtros</string>
+    <string name="historial_filtro_boton">Filtros</string>
+    <string name="historial_filtro_boton_activos">Filtros (%1$d)</string>
+    <string name="historial_filtro_ocultar">Ocultar filtros</string>
+    <string name="historial_filtro_fecha_label">Fecha (obligatoria)</string>
+    <string name="historial_filtro_fecha_placeholder">Selecciona una fecha</string>
+    <string name="historial_filtro_acceso_label">Acceso (opcional)</string>
+    <string name="historial_filtro_acceso_todos">Todos los accesos</string>
+    <string name="historial_filtro_observador_label">Observador (opcional)</string>
+    <string name="historial_filtro_observador_todos">Todos los observadores</string>
+    <string name="historial_filtro_chip_fecha">Fecha: %1$s</string>
+    <string name="historial_filtro_chip_acceso">Acceso: %1$s</string>
+    <string name="historial_filtro_chip_observador">Observador: %1$s</string>
+    <string name="historial_filtro_buscar">Buscar</string>
+    <string name="historial_filtro_limpiar">Limpiar</string>
+    <string name="historial_filtro_aceptar">Aceptar</string>
+    <string name="historial_filtro_cancelar">Cancelar</string>
+    <string name="historial_anular_observacion">Anular observación</string>
+    <string name="historial_sin_busqueda">Selecciona una fecha y presiona Buscar para consultar observaciones.</string>
+    <string name="historial_sin_resultados_filtro">No se encontraron observaciones para los filtros aplicados.</string>
+    <string name="historial_error_fecha_obligatoria">Debes seleccionar una fecha para buscar.</string>
+    <string name="historial_error_fecha_invalida">La fecha ingresada no es válida.</string>
+    <string name="historial_error_fecha_futura">No puedes consultar una fecha futura.</string>
+    <string name="historial_error_consulta">No se pudieron consultar las observaciones.</string>
+    <string name="historial_error_sesion">Debes iniciar sesión.</string>
+    <string name="historial_error_permiso_anular">No tienes permisos para anular.</string>
+    <string name="historial_error_anular_ajena">Solo puedes anular tus propias observaciones.</string>
+    <string name="historial_anulada_exito">Observación anulada correctamente.</string>
+    <string name="historial_error_anular">No se pudo anular la observación.</string>
 </resources>

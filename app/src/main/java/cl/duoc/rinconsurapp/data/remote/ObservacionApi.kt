@@ -3,8 +3,9 @@ package cl.duoc.rinconsurapp.data.remote
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
-import retrofit2.http.Path
 import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ObservacionApi {
 
@@ -16,6 +17,14 @@ interface ObservacionApi {
 
     @GET("api/observaciones/usuario/{usuarioId}")
     suspend fun listarPorUsuario(@Path("usuarioId") usuarioId: Long): List<RegistroObservacionResponse>
+
+    @GET("api/observaciones/filtrar")
+    suspend fun filtrar(
+        @Query("usuarioId") usuarioId: Long? = null,
+        @Query("fecha") fecha: String? = null,
+        @Query("acceso") acceso: String? = null,
+        @Query("nombreObservador") nombreObservador: String? = null
+    ): List<RegistroObservacionResponse>
 
     @PUT("api/observaciones/{id}/anular")
     suspend fun anular(
