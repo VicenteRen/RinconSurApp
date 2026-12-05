@@ -19,6 +19,9 @@ class UsuarioRepository(
     suspend fun listarActivos(): List<Usuario> =
         llamar { usuarioApi.listarActivos() }.map { it.aUsuario() }
 
+    suspend fun listarTodos(): List<Usuario> =
+        llamar { usuarioApi.listarTodos() }.map { it.aUsuario() }
+
     suspend fun buscarPorId(id: Long): Usuario =
         llamar { usuarioApi.buscarPorId(id) }.aUsuario()
 

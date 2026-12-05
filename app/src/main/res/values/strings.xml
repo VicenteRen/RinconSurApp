@@ -122,7 +122,7 @@
     <string name="historial_cancelar">Cancelar</string>
 
     <!-- Historial Observador -->
-    <string name="historial_observador_titulo">Mi historial de observaciones</string>
+    <string name="historial_observador_titulo">Historial de observaciones</string>
     <string name="historial_observador_acceso">Acceso exclusivo para observadores</string>
     <string name="historial_observador_vacio">Todavía no tienes observaciones registradas.</string>
     <string name="historial_observador_total">Mis registros: %1$d</string>
@@ -183,4 +183,22 @@
     <string name="historial_error_anular_ajena">Solo puedes anular tus propias observaciones.</string>
     <string name="historial_anulada_exito">Observación anulada correctamente.</string>
     <string name="historial_error_anular">No se pudo anular la observación.</string>
+
+    <string name="historial_filtro_fecha_desde_label">Fecha desde (obligatoria)</string>
+    <string name="historial_filtro_fecha_hasta_label">Fecha hasta (opcional)</string>
+    <string name="historial_filtro_fecha_hasta_placeholder">Mismo día que "Desde"</string>
+    <string name="historial_filtro_accesos_seleccionados">%1$d accesos seleccionados</string>
+    <string name="historial_filtro_observadores_seleccionados">%1$d observadores seleccionados</string>
+    <string name="historial_filtro_chip_rango_fechas">Fechas: %1$s - %2$s</string>
+    <string name="historial_filtro_chip_accesos_varios">Accesos: %1$d seleccionados</string>
+    <string name="historial_filtro_chip_observadores_varios">Observadores: %1$d seleccionados</string>
+    <string name="historial_filtro_listo">Listo</string>
+    <string name="historial_error_rango_fechas">La fecha "Hasta" no puede ser anterior a la fecha "Desde".</string>
+
+
+    <string name="historial_filtro_observador_dialog_titulo">Seleccionar observadores</string>
+    <string name="historial_filtro_observador_buscar_placeholder">Buscar por nombre...</string>
+    <string name="historial_filtro_observador_incluir_inactivos">Incluir deshabilitados</string>
+    <string name="historial_filtro_observador_inactivo_etiqueta">%1$s (Inactivo)</string>
+    <string name="historial_filtro_observador_sin_coincidencias">No se encontraron observadores.</string>
 </resources>

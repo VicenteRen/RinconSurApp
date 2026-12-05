@@ -34,6 +34,19 @@ class FakeUsuarioApi : UsuarioApi {
             avatarUrl = null,
             primerIngreso = false,
             activo = true
+        ),
+        UsuarioResponse(
+            id = 3L,
+            rut = "198765432",
+            contrasena = "hash",
+            nombreCompleto = "Luis Slimming",
+            correo = "l.slimming@rinconsur.cl",
+            telefono = "955443322",
+            rolId = 1L,
+            rolNombre = "Observador",
+            avatarUrl = null,
+            primerIngreso = false,
+            activo = false
         )
     )
 
@@ -42,6 +55,11 @@ class FakeUsuarioApi : UsuarioApi {
     var recibioArchivoAvatar = false
 
     override suspend fun listarActivos(): List<UsuarioResponse> {
+        if (sinConexion) throw IOException("Servidor apagado")
+        return usuarios.filter { it.activo }
+    }
+
+    override suspend fun listarTodos(): List<UsuarioResponse> {
         if (sinConexion) throw IOException("Servidor apagado")
         return usuarios
     }
