@@ -34,7 +34,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun RegistroObservacionScreen(
     onAbrirMenu: () -> Unit = {},
-    viewModel: RegistroObservacionViewModel = viewModel()
+    viewModel: RegistroObservacionViewModel = viewModel(),
+    accesoAsignado: Acceso? = null,
+    observadorId: Long? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -52,11 +54,30 @@ fun RegistroObservacionScreen(
 
     LaunchedEffect(Unit) {
         viewModel.cargarNombreObservador(context)
-        viewModel.cargarAccesos(::mostrarMensaje)
+
+        if (accesoAsignado == null) {
+            viewModel.cargarAccesos(::mostrarMensaje)
+        }
+    }
+
+    LaunchedEffect(observadorId, accesoAsignado) {
+        if (observadorId != null && accesoAsignado != null) {
+            viewModel.establecerAccesoAsignado(
+                observadorId,
+                accesoAsignado
+            )
+        }
     }
 
     RegistroObservacionContent(
-        uiState = uiState,
+        uiState = if (accesoAsignado != null) {
+            uiState.copy(
+                listaAccesos = listOf(accesoAsignado),
+                accesoDestino = accesoAsignado
+            )
+        } else {
+            uiState
+        },
         snackbarHostState = snackbarHostState,
         onAbrirMenu = onAbrirMenu,
         onAccesoDestinoSeleccionado = viewModel::onAccesoDestinoSeleccionado,
@@ -66,6 +87,13 @@ fun RegistroObservacionScreen(
         onRangoEtarioSeleccionado = viewModel::onRangoEtarioSeleccionado,
         onLimpiar = viewModel::onLimpiar,
         onRegistrar = {
+            if (observadorId != null && accesoAsignado != null) {
+                viewModel.establecerAccesoAsignado(
+                    observadorId,
+                    accesoAsignado
+                )
+            }
+
             viewModel.onRegistrar(
                 onExito = {
                     Vibracion.vibrar(context)
@@ -122,72 +150,18 @@ fun RegistroObservacionContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TarjetaSeccion(titulo = stringResource(R.string.seccion_acceso)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        uiState.listaAccesos.forEach { acceso ->
-                            val seleccionado = (acceso.codigo == uiState.accesoDestino?.codigo)
 
-                            val colorAcceso = when (acceso.codigo) {
-                                "A1" -> Color(0xFF5E35B1)
-                                "A2" -> Color(0xFF00897B)
-                                "A3" -> Color(0xFFFB8C00)
-                                "A4" -> Color(0xFFE53935)
-                                else -> Primario
-                            }
-
-                            val codigo = acceso.codigo
-                            val nombreCorto = when (val texto = acceso.nombre.replace("Acceso ", "")) {
-                                "Estacionamiento" -> "Parking"
-                                else -> texto
-                            }
-
-                            OutlinedCard(
-                                onClick = { onAccesoDestinoSeleccionado(acceso) },
-                                modifier = Modifier.weight(1f),
-                                colors = CardDefaults.outlinedCardColors(
-                                    containerColor = if (seleccionado) colorAcceso.copy(alpha = 0.15f) else Color.Transparent
-                                ),
-                                border = BorderStroke(
-                                    width = if (seleccionado) 2.dp else 1.dp,
-                                    color = if (seleccionado) colorAcceso else MaterialTheme.colorScheme.outlineVariant
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 10.dp, horizontal = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (seleccionado) colorAcceso else colorAcceso.copy(alpha = 0.2f),
-                                        modifier = Modifier.size(40.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = codigo,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (seleccionado) Color.White else colorAcceso
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = nombreCorto,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
+                TarjetaSeccion(
+                    titulo = stringResource(R.string.seccion_acceso)
+                ) {
+                    Text(
+                        text = uiState.accesoDestino?.etiqueta
+                            ?: "Sin acceso asignado",
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
 
                 TarjetaSeccion(titulo = stringResource(R.string.seccion_clasificacion)) {
@@ -259,7 +233,7 @@ fun RegistroObservacionContent(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 12.dp, horizontal = 4.dp),
+                                        .padding(vertical = 8.dp, horizontal = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Icon(

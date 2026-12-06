@@ -54,6 +54,13 @@ import cl.duoc.rinconsurapp.ui.screens.RestablecerContrasenaScreen
 import cl.duoc.rinconsurapp.ui.theme.Dimens
 import cl.duoc.rinconsurapp.viewmodel.PrimerIngresoViewModel
 import kotlinx.coroutines.launch
+import cl.duoc.rinconsurapp.ui.screens.GestionTurnosScreen
+import kotlinx.coroutines.delay
+import cl.duoc.rinconsurapp.viewmodel.TurnoObservadorViewModel
+import cl.duoc.rinconsurapp.viewmodel.TurnoObservadorUiState
+import cl.duoc.rinconsurapp.ui.screens.TurnoObservadorBloqueado
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 
 @Composable
 fun AppNavegacion() {
@@ -100,11 +107,40 @@ fun AppNavegacion() {
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
 
+    val turnoViewModel: TurnoObservadorViewModel = viewModel()
+
+    val turnoRecibido by turnoViewModel.estado
+        .collectAsStateWithLifecycle()
+
+    val idObservador = usuarioActual?.takeIf {
+        it.rolId == Rol.ID_OBSERVADOR && !it.primerIngreso
+    }?.id
+
+    val turno = if (
+        idObservador != null &&
+        turnoRecibido.usuarioId == idObservador
+    ) {
+        turnoRecibido
+    } else {
+        TurnoObservadorUiState()
+    }
+
+    LaunchedEffect(idObservador, rutaActual) {
+        if (idObservador == null) {
+            turnoViewModel.limpiar()
+        } else {
+            while (true) {
+                turnoViewModel.actualizar(idObservador)
+                delay(10000)
+            }
+        }
+    }
+
     val destinoInicial = when {
         usuarioActual == null -> Ruta.InicioSesion.ruta
         usuarioActual!!.primerIngreso -> Ruta.ConfigurarSeguridad.ruta
         usuarioActual!!.rolId == Rol.ID_ADMIN -> Ruta.DashboardAdmin.ruta
-        else -> Ruta.RegistroObservacion.ruta
+        else -> Ruta.DashboardObservador.ruta
     }
 
     val ejecutarCierreSesion = {
@@ -294,6 +330,22 @@ fun AppNavegacion() {
                             }
                         }
                     )
+                    NavigationDrawerItem(
+                        label = { Text("Gestión de turnos") },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_historial),
+                                contentDescription = null
+                            )
+                        },
+                        selected = rutaActual == Ruta.GestionTurnos.ruta,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            navController.navigate(Ruta.GestionTurnos.ruta) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
                 }
 
                 if (usuarioActual != null) {
@@ -356,7 +408,7 @@ fun AppNavegacion() {
                                     val rutaDestino = when {
                                         usuarioLogueado.primerIngreso -> Ruta.ConfigurarSeguridad.ruta
                                         usuarioLogueado.rolId == Rol.ID_ADMIN -> Ruta.DashboardAdmin.ruta
-                                        else -> Ruta.RegistroObservacion.ruta
+                                        else -> Ruta.DashboardObservador.ruta
                                     }
                                     navController.navigate(rutaDestino) {
                                         popUpTo(Ruta.InicioSesion.ruta) { inclusive = true }
@@ -388,7 +440,7 @@ fun AppNavegacion() {
                         val destinoFinal = if (usuarioActual?.rolId == Rol.ID_ADMIN) {
                             Ruta.DashboardAdmin.ruta
                         } else {
-                            Ruta.RegistroObservacion.ruta
+                            Ruta.DashboardObservador.ruta
                         }
                         navController.navigate(destinoFinal) {
                             popUpTo(0) { inclusive = true }
@@ -397,15 +449,55 @@ fun AppNavegacion() {
                     onVolver = { navController.popBackStack() }
                 )
             }
+
             composable(Ruta.RegistroObservacion.ruta) {
-                RegistroObservacionScreen(onAbrirMenu = abrirMenu)
+                val acceso = turno.accesoAsignado
+
+                if (
+                    turno.permitido &&
+                    acceso != null &&
+                    idObservador != null
+                ) {
+                    RegistroObservacionScreen(
+                        onAbrirMenu = abrirMenu,
+                        accesoAsignado = acceso,
+                        observadorId = idObservador
+                    )
+                } else {
+                    TurnoObservadorBloqueado(
+                        estado = turno,
+                        onAbrirMenu = abrirMenu
+                    )
+                }
             }
+
             composable(Ruta.DashboardObservador.ruta) {
-                DashboardObservadorScreen(onAbrirMenu = abrirMenu)
+                if (turno.permitido) {
+                    DashboardObservadorScreen(
+                        onAbrirMenu = abrirMenu,
+                        turno = turno
+                    )
+                } else {
+                    TurnoObservadorBloqueado(
+                        estado = turno,
+                        onAbrirMenu = abrirMenu
+                    )
+                }
             }
+
             composable(Ruta.HistorialObservador.ruta) {
-                HistorialObservadorScreen(onAbrirMenu = abrirMenu)
+                if (turno.permitido) {
+                    HistorialObservadorScreen(
+                        onAbrirMenu = abrirMenu
+                    )
+                } else {
+                    TurnoObservadorBloqueado(
+                        estado = turno,
+                        onAbrirMenu = abrirMenu
+                    )
+                }
             }
+
             composable(Ruta.DashboardAdmin.ruta) {
                 DashboardAdminScreen(onAbrirMenu = abrirMenu)
             }
@@ -415,8 +507,16 @@ fun AppNavegacion() {
             composable(Ruta.GestionAccesos.ruta) {
                 GestionAccesosScreen(onAbrirMenu = abrirMenu)
             }
+
+            composable(Ruta.GestionTurnos.ruta) {
+                if (usuarioActual?.rolId == Rol.ID_ADMIN) {
+                    GestionTurnosScreen(onAbrirMenu = abrirMenu)
+                }
+            }
+
             composable(Ruta.Perfil.ruta) {
                 PerfilUsuarioScreen(
+                    turno = if (idObservador != null) turno else null,
                     onAbrirMenu = abrirMenu,
                     onCerrarSesion = ejecutarCierreSesion,
                     onNombreActualizado = { nuevoNombre ->

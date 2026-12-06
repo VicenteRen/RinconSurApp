@@ -57,13 +57,15 @@ import cl.duoc.rinconsurapp.ui.theme.Primario
 import cl.duoc.rinconsurapp.ui.theme.RinconSurAppTheme
 import cl.duoc.rinconsurapp.viewmodel.PerfilUsuarioViewModel
 import kotlinx.coroutines.launch
+import cl.duoc.rinconsurapp.viewmodel.TurnoObservadorUiState
 
 @Composable
 fun PerfilUsuarioScreen(
     viewModel: PerfilUsuarioViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
     onAbrirMenu: () -> Unit = {},
     onCerrarSesion: () -> Unit = {},
-    onNombreActualizado: (String) -> Unit = {}
+    onNombreActualizado: (String) -> Unit = {},
+    turno: TurnoObservadorUiState? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -170,7 +172,8 @@ fun PerfilUsuarioScreen(
             viewModel.cerrarSesion()
             onCerrarSesion()
         },
-        onAbrirMenu = onAbrirMenu
+        onAbrirMenu = onAbrirMenu,
+        turno = turno
     )
 }
 
@@ -192,7 +195,8 @@ fun PerfilUsuarioContent(
     ) -> Unit = { _, _, _ -> },
     alGuardar: () -> Unit,
     alCerrarSesion: () -> Unit,
-    onAbrirMenu: () -> Unit
+    onAbrirMenu: () -> Unit,
+    turno: TurnoObservadorUiState? = null
 ) {
     var mostrarDialogoCerrar by remember { mutableStateOf(false) }
     var mostrarDialogoContrasena by remember { mutableStateOf(false) }
@@ -267,6 +271,14 @@ fun PerfilUsuarioContent(
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp)
             ) {
+                if (turno != null) {
+                    HorarioHabitualObservador(turno)
+
+                    Spacer(
+                        modifier = Modifier.height(16.dp)
+                    )
+                }
+
                 TarjetaSeccion(titulo = stringResource(id = R.string.titulo_info_contacto)) {
                     Spacer(modifier = Modifier.height(16.dp))
 

@@ -43,4 +43,8 @@ object RetrofitClient {
     val usuarioApi: UsuarioApi by lazy {
         retrofit.create(UsuarioApi::class.java)
     }
+
+    val turnoApi: TurnoApi by lazy {
+        retrofit.create(TurnoApi::class.java)
+    }
 }
