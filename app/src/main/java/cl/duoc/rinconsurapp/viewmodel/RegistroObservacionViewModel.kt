@@ -66,6 +66,22 @@ class RegistroObservacionViewModel : ViewModel() {
         }
     }
 
+    fun establecerAccesoAsignado(
+        observadorId: Long,
+        acceso: Acceso
+    ) {
+        if (usuarioIdActivo != observadorId) {
+            usuarioIdActivo = observadorId
+            nombreCargado = false
+        }
+
+        _uiState.update {
+            it.copy(
+                listaAccesos = listOf(acceso),
+                accesoDestino = acceso
+            )
+        }
+    }
     fun onAccesoDestinoSeleccionado(acceso: Acceso) {
         _uiState.update { it.copy(accesoDestino = acceso, registroExitoso = false) }
     }

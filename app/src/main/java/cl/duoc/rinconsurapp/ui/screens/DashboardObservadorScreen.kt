@@ -25,18 +25,21 @@ import androidx.compose.material3.ButtonDefaults
 import cl.duoc.rinconsurapp.ui.theme.PrimarioOscuro
 import androidx.compose.ui.res.stringResource
 import cl.duoc.rinconsurapp.R
+import cl.duoc.rinconsurapp.viewmodel.TurnoObservadorUiState
 
 @Composable
 fun DashboardObservadorScreen(
     onAbrirMenu: () -> Unit = {},
-    viewModel: DashboardObservadorViewModel = viewModel()
+    viewModel: DashboardObservadorViewModel = viewModel(),
+    turno: TurnoObservadorUiState? = null
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
 
     DashboardObservadorContent(
         estado = estado,
         onActualizar = viewModel::cargarEstadisticas,
-        onAbrirMenu = onAbrirMenu
+        onAbrirMenu = onAbrirMenu,
+        turno = turno
     )
 }
 
@@ -45,7 +48,9 @@ fun DashboardObservadorScreen(
 fun DashboardObservadorContent(
     estado: DashboardObservadorUiState,
     onActualizar: () -> Unit,
-    onAbrirMenu: () -> Unit = {}
+    onAbrirMenu: () -> Unit = {},
+    turno: TurnoObservadorUiState? = null
+
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -93,6 +98,10 @@ fun DashboardObservadorContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (turno != null) {
+                    ResumenTurnoObservador(turno)
+                }
+
                 Text(
                     stringResource(R.string.dashboard_observador_titulo),
                     style = MaterialTheme.typography.headlineSmall

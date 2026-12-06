@@ -17,4 +17,6 @@ sealed class Ruta(val ruta: String) {
     data object ConfigurarSeguridad : Ruta("configurar_seguridad")
 
     data object CrearContrasena : Ruta("crear_contrasena")
+
+    data object GestionTurnos : Ruta("gestion_turnos")
 }
