@@ -19,6 +19,8 @@ import cl.duoc.rinconsurapp.ui.components.BotonPrincipal
 import cl.duoc.rinconsurapp.ui.components.TarjetaSeccion
 import cl.duoc.rinconsurapp.ui.theme.Primario
 import cl.duoc.rinconsurapp.viewmodel.GestionTurnosViewModel
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -335,16 +337,30 @@ fun GestionTurnosScreen(
                         ) {
                             OutlinedTextField(
                                 value = estado.horaInicio,
-                                onValueChange = viewModel::cambiarHoraInicio,
+                                onValueChange = { valor ->
+                                    if (valor.matches(Regex("^[0-9]{0,2}(:[0-9]{0,2})?$"))) {
+                                        viewModel.cambiarHoraInicio(valor)
+                                    }
+                                },
                                 label = { Text("Inicio") },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Text
+                                ),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
 
                             OutlinedTextField(
                                 value = estado.horaFin,
-                                onValueChange = viewModel::cambiarHoraFin,
+                                onValueChange = { valor ->
+                                    if (valor.matches(Regex("^[0-9]{0,2}(:[0-9]{0,2})?$"))) {
+                                        viewModel.cambiarHoraFin(valor)
+                                    }
+                                },
                                 label = { Text("Término") },
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Text
+                                ),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -429,9 +445,16 @@ fun GestionTurnosScreen(
 
                     OutlinedTextField(
                         value = nuevoTermino,
-                        onValueChange = { nuevoTermino = it },
+                        onValueChange = { valor ->
+                            if (valor.matches(Regex("^[0-9]{0,2}(:[0-9]{0,2})?$"))) {
+                                nuevoTermino = valor
+                            }
+                        },
                         label = { Text("Nueva hora de término") },
                         placeholder = { Text("HH:mm") },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text
+                        ),
                         singleLine = true
                     )
                 }
